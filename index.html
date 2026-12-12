@@ -298,8 +298,15 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
   /* ---- Music ---- */
   const audio=el("audio"),mbtn=el("music");let hasMusic=false;
   audio.addEventListener("loadedmetadata",()=>{hasMusic=true;mbtn.classList.add("show")});
-  const play=()=>{audio.volume=.6;audio.play().then(()=>{hasMusic=true;mbtn.classList.add("show","on")}).catch(()=>{})};
-  mbtn.addEventListener("click",()=>{if(audio.paused)play();else{audio.pause();mbtn.classList.remove("on")}});
+  let wantMusic=false,userPaused=false;
+  const play=()=>{audio.volume=.6;const p=audio.play();if(p&&p.then)p.then(()=>{hasMusic=true;mbtn.classList.add("show","on")}).catch(()=>{});};
+  mbtn.addEventListener("click",e=>{e.stopPropagation();if(audio.paused){userPaused=false;play()}else{userPaused=true;audio.pause();mbtn.classList.remove("on")}});
+  audio.addEventListener("play",()=>mbtn.classList.add("show","on"));
+  audio.addEventListener("pause",()=>mbtn.classList.remove("on"));
+  /* Phones only allow sound from a tap, and some (iPhone Safari) don't count the end of a drag.
+     So every touch, tap or click retries the music until it is playing, unless the guest paused it. */
+  const retry=()=>{if(wantMusic&&!userPaused&&audio.paused)play()};
+  ["touchend","click","pointerup","keydown"].forEach(t=>document.addEventListener(t,retry,true));
 
   /* ---- Starry sky (canvas behind every page) ---- */
   const cv=el("sky"),cx=cv.getContext("2d");let W,H,stars=[],shoot=null,lit=0;
@@ -321,7 +328,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
 
   /* ---- The light cord ---- */
   const dark=el("dark"),cord=el("cord"),pull=cord.querySelector(".pull");let on=false,y0=null,dy=0,moved=false;
-  const switchOn=()=>{if(on)return;on=true;play();
+  const switchOn=()=>{wantMusic=true;play();if(on)return;on=true;
     pull.style.transform="translateY(46px)";setTimeout(()=>pull.style.transform="",160);
     bulbs.forEach((b,i)=>setTimeout(()=>{b.querySelector(".glass").style.fill="#fff4cf";b.querySelector(".halo").style.opacity=1},120+i*85));
     setTimeout(()=>dark.classList.add("on"),120+bulbs.length*85);
