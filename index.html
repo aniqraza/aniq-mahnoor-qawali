@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Aniq &amp; Mahnoor · Qawali Night</title>
-<meta name="claude:search" content="A mobile invitation to a qawwali night that opens in the dark: the guest pulls a hanging light cord, a string of fairy lights switches on bulb by bulb, music starts and a starry sky opens onto the illustrated card of a couple on a scooter. Below are a countdown in an arch of chasing marquee bulbs, the address with map and calendar buttons, and RSVP contacts hanging from a wire of lights. Navy night palette with warm bulb glow.">
+<meta name="claude:search" content="A mobile invitation to a qawwali night that opens in the dark: the guest taps a hanging light cord, a string of fairy lights switches on bulb by bulb, music starts and a starry sky opens onto the illustrated card of a couple on a scooter. Below are a countdown in an arch of chasing marquee bulbs, the address with map and calendar buttons, and RSVP contacts hanging from a wire of lights. Navy night palette with warm bulb glow.">
 <meta name="theme-color" content="#08172b">
 <meta name="description" content="Let's get together for a Qawali Night as we celebrate Aniq & Mahnoor. Friday 15th January 2027, 8:00 PM, DHA Phase 1, Karachi.">
 <meta property="og:type" content="website">
@@ -65,7 +65,7 @@ section{position:relative;scroll-snap-align:start}
 #dark.on .intro .names,#dark.on .intro .small{color:var(--cream)}
 
 /* the cord */
-.cord{touch-action:none;position:absolute;top:0;right:max(10%,calc(50% - 230px));width:56px;height:min(64svh,560px);margin-right:-28px;border:0;padding:0;background:none;cursor:pointer;
+.cord{position:absolute;top:0;right:max(10%,calc(50% - 230px));width:56px;height:min(64svh,560px);margin-right:-28px;border:0;padding:0;background:none;cursor:pointer;
   transform-origin:50% 0;animation:sway 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
 .cord:focus-visible{outline:none}
 .cord:focus-visible .knob{box-shadow:0 0 0 3px var(--glow)}
@@ -198,15 +198,15 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
     <h1>Qawali Night</h1>
     <p class="names">as we celebrate Aniq &amp; Mahnoor</p>
   </div>
-  <button class="cord" id="cord" aria-label="Pull the cord to switch on the lights and open the invitation">
+  <button class="cord" id="cord" aria-label="Tap the cord to switch on the lights and open the invitation">
     <span class="pull" style="position:absolute;inset:0;display:block"><span class="string"></span><span class="knob"></span></span>
   </button>
-  <p class="hint"><b>It's too dark</b>Pull the cord to switch on the lights</p>
+  <p class="hint"><b>It's too dark</b>Tap the cord to switch on the lights</p>
 </div>
 
 <button id="music" aria-label="Play or pause music" title="Music"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
 <button id="tapmusic" aria-label="Play the music"><span class="eq"><i></i><i></i><i></i><i></i></span>Tap for music</button>
-<audio id="audio" src="music.mp3?v=4" preload="auto" loop></audio>
+<audio id="audio" src="music.mp3?v=6" preload="auto" loop></audio>
 
 <main>
   <section id="card" aria-label="Invitation card">
@@ -335,7 +335,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
   /* ---- The light cord ---- */
   const dark=el("dark"),cord=el("cord"),pull=cord.querySelector(".pull");let on=false;
   const switchOn=()=>{wantMusic=true;play();if(on)return;on=true;
-    pull.style.transform="translateY(46px)";setTimeout(()=>pull.style.transform="",160);
+    pull.style.transition="transform .18s ease-in";pull.style.transform="translateY(60px)";setTimeout(()=>{pull.style.transition="";pull.style.transform=""},200);
     bulbs.forEach((b,i)=>setTimeout(()=>{b.querySelector(".glass").style.fill="#fff4cf";b.querySelector(".halo").style.opacity=1},120+i*85));
     setTimeout(()=>dark.classList.add("on"),120+bulbs.length*85);
     const s=performance.now();const fade=n=>{lit=Math.min(1,(n-s)/1600);if(lit<1)requestAnimationFrame(fade)};requestAnimationFrame(fade);
@@ -345,15 +345,8 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
     setTimeout(()=>dark.remove(),120+bulbs.length*85+3200);};
   /* Opening is a plain tap, exactly like the earlier cards: the click handler starts the music
      first, in the same tap, and only then runs the cord and light animation. */
-  /* Pulling the cord: the knob follows the finger. The lights and music start when the finger
-     lets go, inside touchend, the moment iPhone Safari allows sound. A plain tap works too (click). */
-  let y0=null;
-  const endDrag=()=>{if(y0===null)return false;y0=null;cord.classList.remove("drag");pull.style.transform="";return true};
-  cord.addEventListener("pointerdown",e=>{y0=e.clientY;cord.classList.add("drag")});
-  addEventListener("pointermove",e=>{if(y0===null)return;pull.style.transform=`translateY(${Math.max(0,Math.min(90,e.clientY-y0))}px)`});
-  addEventListener("pointercancel",endDrag);
-  cord.addEventListener("touchend",()=>{endDrag();switchOn()});
-  addEventListener("pointerup",e=>{if(endDrag()&&e.pointerType==="mouse")switchOn()});
+  /* A tap on the cord (or anywhere) opens it, like the earlier cards: the click handler starts the
+     music first, in the same tap, then plays the pull-down animation and switches on the lights. */
   dark.addEventListener("click",switchOn);
 
   /* Swipe-up buttons scroll without adding #page to the address */
