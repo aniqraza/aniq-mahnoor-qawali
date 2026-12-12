@@ -94,6 +94,12 @@ section{position:relative;scroll-snap-align:start}
 @keyframes eq{0%,100%{height:25%}50%{height:100%}}
 #music:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 
+#tapmusic{position:fixed;z-index:45;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);display:none;align-items:center;gap:8px;
+  padding:7px 16px;border-radius:30px;border:1px solid rgba(255,231,163,.8);background:rgba(8,23,43,.9);color:var(--bulb);font:500 15px/1 var(--sans);
+  box-shadow:0 0 18px rgba(255,201,94,.45);cursor:pointer;animation:blink 1.6s ease-in-out infinite}
+#tapmusic.show{display:flex}
+#tapmusic .eq{display:flex;align-items:flex-end;gap:2px;height:13px}
+#tapmusic .eq i{width:2.5px;height:60%;background:currentColor;border-radius:2px}
 /* ---------- Card ---------- */
 #card{height:100svh;display:grid;place-items:center;overflow:hidden}
 .frame{position:relative;width:min(100vw,calc(100svh * .5625));aspect-ratio:9/16;box-shadow:0 0 60px rgba(29,75,131,.55)}
@@ -199,6 +205,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
 </div>
 
 <button id="music" aria-label="Play or pause music" title="Music"><span class="eq"><i></i><i></i><i></i><i></i></span></button>
+<button id="tapmusic" aria-label="Play the music"><span class="eq"><i></i><i></i><i></i><i></i></span>Tap for music</button>
 <audio id="audio" src="music.mp3" preload="auto" loop></audio>
 
 <main>
@@ -301,7 +308,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
   let wantMusic=false,userPaused=false;
   const play=()=>{audio.volume=.6;const p=audio.play();if(p&&p.then)p.then(()=>{hasMusic=true;mbtn.classList.add("show","on")}).catch(()=>{});};
   mbtn.addEventListener("click",e=>{e.stopPropagation();if(audio.paused){userPaused=false;play()}else{userPaused=true;audio.pause();mbtn.classList.remove("on")}});
-  audio.addEventListener("play",()=>mbtn.classList.add("show","on"));
+  audio.addEventListener("play",()=>{mbtn.classList.add("show","on");el("tapmusic").classList.remove("show")});
   audio.addEventListener("pause",()=>mbtn.classList.remove("on"));
   /* Phones only allow sound from a tap, and some (iPhone Safari) don't count the end of a drag.
      So every touch, tap or click retries the music until it is playing, unless the guest paused it. */
@@ -334,12 +341,20 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
     setTimeout(()=>dark.classList.add("on"),120+bulbs.length*85);
     const s=performance.now();const fade=n=>{lit=Math.min(1,(n-s)/1600);if(lit<1)requestAnimationFrame(fade)};requestAnimationFrame(fade);
     if(reduce){lit=1;requestAnimationFrame(draw)}
-    setTimeout(()=>{dark.classList.add("gone");document.body.classList.remove("locked")},120+bulbs.length*85+1500);
+    setTimeout(()=>{dark.classList.add("gone");document.body.classList.remove("locked");
+      if(audio.paused&&!userPaused)el("tapmusic").classList.add("show")},120+bulbs.length*85+1500);
     setTimeout(()=>dark.remove(),120+bulbs.length*85+3200);};
   cord.addEventListener("pointerdown",e=>{y0=e.clientY;dy=0;moved=false;cord.classList.add("drag");cord.setPointerCapture(e.pointerId)});
   cord.addEventListener("pointermove",e=>{if(y0===null)return;dy=Math.max(0,Math.min(90,e.clientY-y0));if(dy>4)moved=true;pull.style.transform=`translateY(${dy}px)`});
   const release=()=>{if(y0===null)return;y0=null;cord.classList.remove("drag");pull.style.transform="";switchOn()};
   cord.addEventListener("pointerup",release);cord.addEventListener("pointercancel",()=>{y0=null;cord.classList.remove("drag");pull.style.transform=""});
+  /* iPhone only lets sound start inside touchend (not pointerup, not after a timer).
+     Arm the music the moment a finger lands on the dark screen; the document-level touchend
+     listener above then calls play() inside that same touchend, before the lights even finish. */
+  const arm=()=>{wantMusic=true};
+  dark.addEventListener("touchstart",arm,{capture:true,passive:true});
+  dark.addEventListener("pointerdown",arm,true);
+  dark.addEventListener("touchend",()=>{wantMusic=true;if(audio.paused&&!userPaused)play();switchOn()},{capture:false});
   cord.addEventListener("click",switchOn);          // keyboard / assistive tech
   dark.addEventListener("click",e=>{if(e.target!==cord&&!cord.contains(e.target))switchOn()});  // tapping anywhere works too
 
