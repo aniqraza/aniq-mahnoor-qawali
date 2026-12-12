@@ -342,8 +342,8 @@ window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();else win
     const s=performance.now();const fade=n=>{lit=Math.min(1,(n-s)/1600);if(lit<1)requestAnimationFrame(fade)};requestAnimationFrame(fade);
     if(reduce){lit=1;requestAnimationFrame(draw)}
     setTimeout(()=>{dark.classList.add("gone");document.body.classList.remove("locked");
-      if(audio.paused&&!userPaused)el("tapmusic").classList.add("show")},last+200);
-    setTimeout(()=>dark.remove(),last+1000);};
+      if(audio.paused&&!userPaused)el("tapmusic").classList.add("show")},last+1200);
+    setTimeout(()=>dark.remove(),last+2000);};
   /* Opening is a plain tap, exactly like the earlier cards: the click handler starts the music
      first, in the same tap, and only then runs the cord and light animation. */
   /* A tap on the cord (or anywhere) opens it, like the earlier cards: the click handler starts the
